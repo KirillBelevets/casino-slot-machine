@@ -1,15 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GameSession, RollResult, Symbol, SYMBOLS } from "@/types/game";
+import {
+  GameSession,
+  RollResult,
+  Symbol,
+  SYMBOLS,
+  UserAccount,
+} from "@/types/game";
 
-// In-memory storage for sessions (shared with session route)
+// In-memory storage for users and sessions (shared with other routes)
 declare global {
+  var users: Map<string, UserAccount> | undefined;
   var sessions: Map<string, GameSession> | undefined;
+}
+
+if (!global.users) {
+  global.users = new Map<string, UserAccount>();
 }
 
 if (!global.sessions) {
   global.sessions = new Map<string, GameSession>();
 }
 
+const users = global.users;
 const sessions = global.sessions;
 
 function generateRandomSymbols(): [Symbol, Symbol, Symbol] {
@@ -104,7 +116,9 @@ export async function POST(request: NextRequest) {
 
     // Deduct 1 credit for the roll
     session.credits -= 1;
+    session.totalRolls += 1;
     console.log("Deducted credit. New balance:", session.credits);
+    console.log("Session stats - Total rolls:", session.totalRolls);
 
     // Generate initial result
     let symbols = generateRandomSymbols();
@@ -179,12 +193,17 @@ export async function POST(request: NextRequest) {
     // Update credits based on result
     if (result.isWin) {
       session.credits += result.reward;
+      session.totalWins += 1;
       console.log(
         "Player won! Added reward:",
         result.reward,
         "New balance:",
         session.credits
       );
+      console.log("Session stats - Total wins:", session.totalWins);
+    } else {
+      session.totalLosses += 1;
+      console.log("Session stats - Total losses:", session.totalLosses);
     }
 
     // Update session
