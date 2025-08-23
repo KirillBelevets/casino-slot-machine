@@ -1,69 +1,63 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GameSession, UserAccount } from "@/types/game";
-
-// In-memory storage for users and sessions
-declare global {
-  var users: Map<string, UserAccount> | undefined;
-  var sessions: Map<string, GameSession> | undefined;
-}
-
-if (!global.users) {
-  global.users = new Map<string, UserAccount>();
-}
-
-if (!global.sessions) {
-  global.sessions = new Map<string, GameSession>();
-}
-
-const users = global.users;
-const sessions = global.sessions;
+import { GameSession } from "@/types/game";
+import { prisma } from "@/lib/prisma";
 
 export async function POST(request: NextRequest) {
   try {
-    // Create a new user account (in production, this would come from authentication)
-    const userId = `user_${Date.now()}_${Math.random()
-      .toString(36)
-      .substring(2, 11)}`;
+    // Create a new user account in the database
+    const newUser = await prisma.user.create({
+      data: {
+        totalCredits: 0, // Start with 0, will be updated after cashout
+        totalSessions: 0,
+        totalWinnings: 0,
+      },
+    });
 
-    const newUser: UserAccount = {
-      id: userId,
-      totalCredits: 0, // Start with 0, will be updated after cashout
-      totalSessions: 0,
-      totalWinnings: 0,
-      createdAt: new Date(),
-      lastActiveAt: new Date(),
-    };
+    // Create a new game session linked to the user
+    const newSession = await prisma.session.create({
+      data: {
+        userId: newUser.id,
+        credits: 10, // Starting credits as per assignment
+        isActive: true,
+        totalRolls: 0,
+        totalWins: 0,
+        totalLosses: 0,
+      },
+    });
 
-    // Create a new game session
-    const sessionId = `session_${Date.now()}_${Math.random()
-      .toString(36)
-      .substring(2, 11)}`;
+    // Create transaction record for session start
+    await prisma.transaction.create({
+      data: {
+        userId: newUser.id,
+        sessionId: newSession.id,
+        type: "SESSION_START",
+        amount: 10,
+        balance: 10,
+      },
+    });
 
-    const newSession: GameSession = {
-      id: sessionId,
-      userId: userId,
-      credits: 10, // Starting credits as per assignment
-      isActive: true,
-      createdAt: new Date(),
-      totalRolls: 0,
-      totalWins: 0,
-      totalLosses: 0,
-    };
-
-    // Store user and session
-    users.set(userId, newUser);
-    sessions.set(sessionId, newSession);
-
-    console.log("New user created:", {
-      userId,
+    console.log("New user created in database:", {
+      userId: newUser.id,
       totalCredits: newUser.totalCredits,
     });
-    console.log("New session created:", {
-      sessionId,
+    console.log("New session created in database:", {
+      sessionId: newSession.id,
       credits: newSession.credits,
     });
 
-    return NextResponse.json(newSession);
+    // Return session data in the expected format
+    const sessionData: GameSession = {
+      id: newSession.id,
+      userId: newSession.userId,
+      credits: newSession.credits,
+      isActive: newSession.isActive,
+      createdAt: newSession.createdAt,
+      totalRolls: newSession.totalRolls,
+      totalWins: newSession.totalWins,
+      totalLosses: newSession.totalLosses,
+    };
+
+    return NextResponse.json(sessionData);
   } catch (error) {
     console.error("Error creating session:", error);
     return NextResponse.json(
@@ -85,12 +79,30 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const session = sessions.get(sessionId);
+    const session = await prisma.session.findUnique({
+      where: { id: sessionId },
+      include: {
+        user: true,
+        transactions: true,
+      },
+    });
+
     if (!session) {
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
     }
 
-    return NextResponse.json(session);
+    const sessionData: GameSession = {
+      id: session.id,
+      userId: session.userId,
+      credits: session.credits,
+      isActive: session.isActive,
+      createdAt: session.createdAt,
+      totalRolls: session.totalRolls,
+      totalWins: session.totalWins,
+      totalLosses: session.totalLosses,
+    };
+
+    return NextResponse.json(sessionData);
   } catch (error) {
     console.error("Error fetching session:", error);
     return NextResponse.json(

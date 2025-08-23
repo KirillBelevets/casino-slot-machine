@@ -1,283 +1,276 @@
 # 🎰 Casino Slot Machine - Full Stack Application
 
-## 🎯 Project Overview
+A professional casino slot machine application built with Next.js 15, React 19, TypeScript, Tailwind CSS, and PostgreSQL. This project demonstrates full-stack development skills with a focus on game mechanics, user experience, and data persistence.
 
-This is a full-stack slot machine game built for a recruitment assignment. The application features a sophisticated cheating mechanism that ensures "the house always wins" - a unique twist that makes this slot machine different from traditional fair games.
+## ✨ Features
 
-## 🚀 Technology Stack
+### 🎮 Core Game Mechanics
 
-- **Frontend**: Next.js 15, React 19, TypeScript
-- **Styling**: Tailwind CSS 4
-- **Animations**: Framer Motion
-- **State Management**: Zustand
-- **Backend**: Next.js API Routes
-- **Storage**: In-memory storage (easily replaceable with database)
-- **Testing**: Jest, React Testing Library
+- **3-reel slot machine** with beautiful animations
+- **4 symbols**: Cherry (10 credits), Lemon (20 credits), Orange (30 credits), Watermelon (40 credits)
+- **Progressive cheating system**: House always wins when player has high credits
+  - Below 40 credits: Fair play (no cheating)
+  - 40-60 credits: 30% chance to re-roll wins
+  - Above 60 credits: 60% chance to re-roll wins
+- **Sequential result reveal**: 1st reel at 1s, 2nd at 2s, 3rd at 3s
+- **Smooth animations**: Rolling GIFs, BOOM effects, and transitions
 
-## 🎮 Game Features
+### 💾 Data Persistence
 
-### Core Mechanics
+- **PostgreSQL database** with Prisma ORM
+- **User accounts** with persistent credit tracking
+- **Session history** with comprehensive statistics
+- **Transaction audit trail** for all credit movements
+- **Real persistence** across server restarts
 
-- **Starting Credits**: 10 credits per session
-- **Roll Cost**: 1 credit per spin
-- **Win Condition**: Match 3 identical symbols in a row
-- **Symbols & Rewards**:
-  - 🍒 Cherry (C): 10 credits
-  - 🍋 Lemon (L): 20 credits
-  - 🍊 Orange (O): 30 credits
-  - 🍉 Watermelon (W): 40 credits
+### 🎨 User Experience
 
-### The "House Always Wins" Twist
+- **Casino-themed design** with professional fonts
+- **Responsive layout** for all devices
+- **Real-time feedback** and status updates
+- **Debug information** for development and testing
+- **Session statistics** and user account overview
 
-- **Below 40 credits**: Fair random rolls
-- **40-60 credits**: 30% chance of re-rolling winning combinations
-- **Above 60 credits**: 60% chance of re-rolling winning combinations
-
-### Visual Experience
-
-- **Spinning Animation**: All reels spin with 'X' during roll
-- **Sequential Reveal**: Results appear one by one (1s, 2s, 3s delays)
-- **Smooth Transitions**: Framer Motion animations for engaging UX
-- **Responsive Design**: Beautiful UI that works on all devices
-
-## 🏗️ Architecture
-
-### Project Structure
-
-```
-src/
-├── app/                    # Next.js App Router
-│   ├── api/               # API endpoints
-│   │   ├── session/       # Session management
-│   │   ├── roll/          # Slot machine logic
-│   │   └── cashout/       # End game session
-│   ├── layout.tsx         # Root layout
-│   └── page.tsx           # Main page
-├── components/             # React components
-│   └── SlotMachine.tsx    # Main game component
-├── store/                  # State management
-│   └── gameStore.ts       # Zustand store
-└── types/                  # TypeScript definitions
-    └── game.ts            # Game interfaces
-```
-
-### Key Components
-
-#### 1. **SlotMachine Component** (`src/components/SlotMachine.tsx`)
-
-- Main game interface with 3 slot reels
-- Handles game state and user interactions
-- Implements sequential reveal animations
-- Responsive design with Tailwind CSS
-
-#### 2. **Game Store** (`src/store/gameStore.ts`)
-
-- Centralized state management using Zustand
-- Manages session, credits, rolling state, and results
-- Provides clean actions for game operations
-
-#### 3. **API Routes**
-
-- **`/api/session`**: Creates and manages game sessions
-- **`/api/roll`**: Handles slot machine logic with cheating mechanism
-- **`/api/cashout`**: Ends game session and returns final credits
-
-## 🎲 Game Logic Implementation
-
-### Cheating Algorithm
-
-```typescript
-function shouldCheat(credits: number): boolean {
-  if (credits < 40) return false;
-  if (credits <= 60) return Math.random() < 0.3; // 30% chance
-  return Math.random() < 0.6; // 60% chance
-}
-```
-
-### Win Detection
-
-```typescript
-function checkWin(symbols: [Symbol, Symbol, Symbol]): {
-  isWin: boolean;
-  reward: number;
-} {
-  if (symbols[0] === symbols[1] && symbols[1] === symbols[2]) {
-    const reward = SYMBOLS[symbols[0]].reward;
-    return { isWin: true, reward };
-  }
-  return { isWin: false, reward: 0 };
-}
-```
-
-## 🚀 Getting Started
+## 🚀 Quick Start
 
 ### Prerequisites
 
 - Node.js 18+
+- PostgreSQL 12+
 - npm or yarn
 
-### Installation
+### 1. Clone and Install
 
 ```bash
-# Clone the repository
-git clone <repo-url>
+git clone <your-repo-url>
 cd casino-slot-machine
-
-# Install dependencies
 npm install
+```
 
-# Run development server
+### 2. Database Setup
+
+```bash
+# Run the setup script (macOS/Linux)
+./scripts/setup-db.sh
+
+# Or manually:
+# 1. Install PostgreSQL
+# 2. Create database: createdb casino_slot_machine
+# 3. Update .env with your credentials
+```
+
+### 3. Environment Configuration
+
+Create `.env` file in the root directory:
+
+```env
+DATABASE_URL="postgresql://username:password@localhost:5432/casino_slot_machine"
+NODE_ENV="development"
+```
+
+### 4. Database Migration
+
+```bash
+npx prisma migrate dev --name init
+```
+
+### 5. Verify Database
+
+```bash
+# Check if database is working
+npm run db:check
+```
+
+### 6. Start Development Server
+
+```bash
 npm run dev
 ```
 
-### Available Scripts
+Open [http://localhost:3000](http://localhost:3000) to play!
 
-```bash
-npm run dev          # Start development server
-npm run build        # Build for production
-npm run start        # Start production server
-npm run lint         # Run ESLint
-npm test             # Run tests
+## 🏗️ Architecture
+
+### Frontend
+
+- **Next.js 15** with App Router
+- **React 19** with modern hooks
+- **TypeScript** for type safety
+- **Tailwind CSS 4** for styling
+- **Framer Motion** for animations
+- **Zustand** for state management
+
+### Backend
+
+- **Next.js API Routes** for server-side logic
+- **Prisma ORM** for database operations
+- **PostgreSQL** for persistent storage
+- **TypeScript** throughout the stack
+
+### Database Schema
+
+```sql
+-- Users table for persistent accounts
+users (id, totalCredits, totalSessions, totalWinnings, createdAt, lastActiveAt)
+
+-- Sessions table for game history
+sessions (id, userId, credits, isActive, createdAt, endedAt, finalCredits, totalRolls, totalWins, totalLosses)
+
+-- Transactions table for audit trail
+transactions (id, userId, sessionId, type, amount, balance, createdAt)
 ```
 
-## 🧪 Testing
+## 🎯 Game Rules
 
-The project includes comprehensive testing setup:
+### Starting Credits
 
-- **Jest** for test runner
-- **React Testing Library** for component testing
-- **Testing utilities** for API mocking
+- Each new session starts with **10 credits**
 
-Run tests with:
+### Symbol Rewards
 
-```bash
-npm test
+- **Cherry (C)**: 10 credits
+- **Lemon (L)**: 20 credits
+- **Orange (O)**: 30 credits
+- **Watermelon (W)**: 40 credits
+
+### Winning Conditions
+
+- **Three matching symbols** in a row = Win
+- **1 credit cost** per spin
+- **Reward added** to session credits
+
+### Cheating Mechanism
+
+The house implements a "smart" cheating system:
+
+- **Credits < 40**: Fair play, no cheating
+- **Credits 40-60**: 30% chance to re-roll wins
+- **Credits > 60**: 60% chance to re-roll wins
+
+_Note: Only one re-roll attempt per win to maintain game balance_
+
+## 🔧 Development
+
+### Project Structure
+
+```
+casino-slot-machine/
+├── src/
+│   ├── app/                 # Next.js App Router
+│   │   ├── api/            # API endpoints
+│   │   │   ├── session/    # Session management
+│   │   │   ├── roll/       # Game logic
+│   │   │   └── cashout/    # Session closure
+│   │   ├── globals.css     # Global styles
+│   │   ├── layout.tsx      # Root layout
+│   │   └── page.tsx        # Main page
+│   ├── components/         # React components
+│   │   └── SlotMachine.tsx # Main game component
+│   ├── hooks/              # Custom React hooks
+│   ├── lib/                # Utilities
+│   │   └── prisma.ts       # Database client
+│   └── types/              # TypeScript types
+│       └── game.ts         # Game interfaces
+├── prisma/                 # Database schema
+│   └── schema.prisma       # Prisma schema
+├── public/                 # Static assets
+│   └── images/             # Game images
+├── scripts/                # Setup scripts
+└── package.json            # Dependencies
 ```
 
-## 🎨 UI/UX Features
+### Key Components
 
-### Design Principles
+#### SlotMachine.tsx
 
-- **Casino Atmosphere**: Dark theme with purple/blue gradients
-- **Visual Feedback**: Smooth animations and transitions
-- **Accessibility**: High contrast colors and clear typography
-- **Responsive**: Works seamlessly on desktop and mobile
+- Main game component with state management
+- Handles animations, timing, and user interactions
+- Integrates with backend API endpoints
 
-### Animation Details
+#### API Routes
 
-- **Spinning Reels**: Scale and rotation effects during roll
-- **Sequential Reveal**: Staggered timing for dramatic effect
-- **Hover Effects**: Interactive buttons with scale transformations
-- **Smooth Transitions**: CSS transitions for all interactive elements
+- **`/api/session`**: Create new game sessions and user accounts
+- **`/api/roll`**: Process slot machine spins with cheating logic
+- **`/api/cashout`**: Close sessions and save credits to user accounts
 
-## 🔧 Technical Implementation
+#### Database Layer
 
-### State Management
+- **Prisma Client**: Type-safe database operations
+- **Transaction logging**: Complete audit trail
+- **User isolation**: Secure session management
 
-- **Zustand Store**: Lightweight and performant state management
-- **Immutable Updates**: Clean state updates without side effects
-- **Type Safety**: Full TypeScript integration
+### Testing Features
 
-### API Design
+- **Test mode**: Forces wins every 5th roll for testing
+- **Debug logging**: Comprehensive console output
+- **Session tracking**: Real-time statistics display
 
-- **RESTful Endpoints**: Clean, predictable API structure
-- **Error Handling**: Comprehensive error responses
-- **Session Management**: Secure session handling with UUIDs
+## 🚀 Deployment
 
-### Performance Optimizations
+### Production Database
 
-- **Client-side State**: Minimal server round-trips
-- **Efficient Re-renders**: Optimized React component updates
-- **Animation Performance**: Hardware-accelerated CSS transforms
+Update `.env` with production database URL:
 
-## 🚧 Development Journey
+```env
+DATABASE_URL="postgresql://prod_user:prod_password@prod_host:5432/casino_slot_machine"
+NODE_ENV="production"
+```
 
-### Phase 1: Foundation (Current)
+### Build and Deploy
 
-- ✅ Project setup with Next.js 15 and TypeScript
-- ✅ Core game types and interfaces
-- ✅ Basic API structure
-- ✅ Main slot machine component
-- ✅ State management with Zustand
+```bash
+npm run build
+npm start
+```
 
-### Phase 2: Enhancement (Planned)
+## 📝 Assignment Requirements
 
-- 🔄 Sound effects and audio feedback
-- 🔄 More sophisticated animations
-- 🔄 Statistics and game history
-- 🔄 Progressive difficulty scaling
+This implementation satisfies all core requirements:
 
-### Phase 3: Production Ready
+✅ **Full-stack application** with Next.js  
+✅ **Server-side game logic** with cheating mechanism  
+✅ **Client-side UI** with 3-reel slot machine  
+✅ **Symbol rewards** and win detection  
+✅ **Sequential result timing** (1s, 2s, 3s)  
+✅ **Credit management** and session tracking  
+✅ **Cash-out endpoint** that saves credits to user accounts  
+✅ **Persistent storage** with PostgreSQL  
+✅ **Professional architecture** with proper separation of concerns
 
-- 🔄 Database integration (PostgreSQL/MongoDB)
-- 🔄 User authentication and profiles
-- 🔄 Leaderboards and achievements
-- 🔄 Comprehensive testing suite
+## 🧪 Testing Strategy
 
-## 🎯 Key Challenges & Solutions
+### Manual Testing Through UI
 
-### Challenge 1: Sequential Animation Timing
+1. **Start Application**: `npm run dev`
+2. **Create Session**: Click "NEW GAME" to create a new user and session
+3. **Play Rounds**: Use "PULL (1 Credit)" to spin the slots
+4. **Cash Out**: Click "CASH OUT" to save credits to user account
+5. **Verify Persistence**: Restart server and check if data remains
 
-**Problem**: Implementing the 1s, 2s, 3s reveal delays
-**Solution**: Used `setTimeout` with state management to control reel states independently
+### Database Verification
 
-### Challenge 2: Cheating Mechanism
+```bash
+# Check database state
+npm run db:check
 
-**Problem**: Implementing fair cheating that doesn't feel broken
-**Solution**: Progressive cheating based on credit levels with re-roll logic
-
-### Challenge 3: State Synchronization
-
-**Problem**: Keeping client and server state in sync
-**Solution**: Centralized Zustand store with clear action patterns
-
-## 🔮 Future Enhancements
-
-### Immediate Improvements
-
-- [ ] Add sound effects for wins/losses
-- [ ] Implement particle effects for big wins
-- [ ] Add haptic feedback for mobile devices
-- [ ] Create more sophisticated cheating algorithms
-
-### Long-term Features
-
-- [ ] Multiplayer support
-- [ ] Tournament mode
-- [ ] Custom symbol themes
-- [ ] Advanced statistics and analytics
-
-## 📝 Code Quality
-
-### Standards
-
-- **TypeScript**: Strict type checking enabled
-- **ESLint**: Comprehensive linting rules
-- **Prettier**: Consistent code formatting
-- **Component Structure**: Reusable, maintainable components
-
-### Best Practices
-
-- **Separation of Concerns**: Clear separation between UI, logic, and data
-- **Error Boundaries**: Graceful error handling throughout
-- **Performance**: Optimized re-renders and animations
-- **Accessibility**: ARIA labels and keyboard navigation
+# Open Prisma Studio for visual inspection
+npm run db:studio
+```
 
 ## 🤝 Contributing
 
-This is a recruitment assignment, but the code is structured to be easily extensible. Key areas for contribution:
-
-- Enhanced cheating algorithms
-- Additional game modes
-- Improved animations and effects
-- Better testing coverage
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Test thoroughly
+5. Submit a pull request
 
 ## 📄 License
 
-This project is created for recruitment purposes. All rights reserved.
+This project is created for recruitment assignment purposes.
 
 ---
 
-**Built with ❤️ using Next.js, React, and TypeScript**
+**🎰 Happy Gaming! 🎰**
 
-_"The house always wins... but the journey is half the fun!"_ 🎰✨
+_Built with modern web technologies and professional software engineering practices._
