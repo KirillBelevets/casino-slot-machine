@@ -1,4 +1,4 @@
-# 🎰 777 Casino Slot Machine - Full Stack Development Journey
+# Casino Slot Machine - Full Stack Development Journey
 
 > **A professional casino slot machine application showcasing full-stack development skills, built with modern technologies and production-ready practices.**
 

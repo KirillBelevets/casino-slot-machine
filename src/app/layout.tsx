@@ -24,6 +24,11 @@ export const metadata: Metadata = {
   title: "CASINO SLOT MACHINE",
   description:
     "A full-stack casino slot machine game with the house that always wins!",
+  icons: {
+    icon: "/casino-icon.svg",
+    shortcut: "/casino-icon.svg",
+    apple: "/casino-icon.svg",
+  },
 };
 
 export default function RootLayout({

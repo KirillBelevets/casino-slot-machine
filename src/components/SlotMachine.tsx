@@ -1,63 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import Image from "next/image";
+import { useState } from "react";
 import { useGameStore } from "@/store/gameStore";
-import { SYMBOLS, Symbol } from "@/types/game";
+import { Symbol } from "@/types/game";
 import { GameSession, RollResult } from "@/types/game";
-
-interface SlotReelProps {
-  symbol: Symbol | "X";
-  isSpinning: boolean;
-  delay: number;
-  onStop: () => void;
-}
-
-const SlotReel: React.FC<SlotReelProps> = ({
-  symbol,
-  isSpinning,
-  delay,
-  onStop,
-}) => {
-  useEffect(() => {
-    if (isSpinning) {
-      const timer = setTimeout(() => {
-        onStop();
-      }, delay);
-      return () => clearTimeout(timer);
-    }
-  }, [isSpinning, delay, onStop]);
-
-  return (
-    <motion.div
-      className={`
-        w-24 h-24 border-2 border-gray-300 rounded-lg flex items-center justify-center text-4xl font-bold
-        ${
-          symbol === "X"
-            ? "text-gray-500"
-            : SYMBOLS[symbol as Symbol]?.color || "text-gray-700"
-        }
-        ${isSpinning ? "bg-yellow-100" : "bg-white"}
-      `}
-      animate={
-        isSpinning
-          ? {
-              scale: [1, 1.1, 1],
-              rotate: [0, 5, -5, 0],
-            }
-          : {}
-      }
-      transition={{
-        duration: 0.5,
-        repeat: isSpinning ? Infinity : 0,
-        ease: "easeInOut",
-      }}
-    >
-      {symbol}
-    </motion.div>
-  );
-};
+import { SlotReel } from "./SlotReel";
+import { GameControls } from "./GameControls";
+import { GameInfo } from "./GameInfo";
 
 export const SlotMachine: React.FC = () => {
   const {
@@ -70,11 +19,7 @@ export const SlotMachine: React.FC = () => {
     cashout,
     resetGame,
   } = useGameStore();
-  const [reelStates, setReelStates] = useState<[boolean, boolean, boolean]>([
-    false,
-    false,
-    false,
-  ]);
+
   const [displaySymbols, setDisplaySymbols] = useState<
     [Symbol | "X", Symbol | "X", Symbol | "X"]
   >(["X", "X", "X"]);
@@ -328,7 +273,6 @@ export const SlotMachine: React.FC = () => {
             {/* Three slot reels */}
             <div className="flex justify-center space-x-6 relative z-10">
               {[0, 1, 2].map((index) => {
-                // Get the rolling state for this specific reel
                 const isReelRolling =
                   index === 0
                     ? reel1Rolling
@@ -336,257 +280,29 @@ export const SlotMachine: React.FC = () => {
                     ? reel2Rolling
                     : reel3Rolling;
 
-                console.log(
-                  `Rendering reel ${index}: isReelRolling = ${isReelRolling}, displaySymbols[${index}] = ${displaySymbols[index]}`
-                );
                 return (
-                  <div key={index} className="relative">
-                    {/* Individual reel frame */}
-                    <div className="w-28 h-28 bg-gradient-to-b from-gray-700 to-gray-800 rounded-xl border-4 border-gray-600 shadow-lg overflow-hidden relative">
-                      {/* Reel window highlight */}
-                      <div className="absolute inset-0 border-2 border-yellow-400 rounded-lg pointer-events-none opacity-60 z-10"></div>
-
-                      {/* Rolling symbols container */}
-                      <div
-                        className="flex flex-col items-center justify-center overflow-hidden relative"
-                        style={{ height: "7rem" }}
-                      >
-                        {/* Show rolling GIF during final result */}
-                        {isReelRolling ? (
-                          /* Show rolling GIF during roll */
-                          <div className="w-28 h-28 flex items-center justify-center">
-                            <Image
-                              src="/images/slot-reel-rolling.gif"
-                              alt="Rolling"
-                              width={112}
-                              height={112}
-                              className="object-cover"
-                            />
-                          </div>
-                        ) : (
-                          /* Show final result with BOOM effect */
-                          <motion.div
-                            className="w-28 h-28 flex items-center justify-center"
-                            initial={{
-                              scale: 0,
-                              opacity: 0,
-                              rotate: -180,
-                              filter: "blur(8px)",
-                            }}
-                            animate={{
-                              scale: [0, 1.3, 0.9, 1.1, 1],
-                              opacity: [0, 1, 1, 1, 1],
-                              rotate: [-180, 0, 10, -5, 0],
-                              filter: [
-                                "blur(8px)",
-                                "blur(4px)",
-                                "blur(2px)",
-                                "blur(0px)",
-                                "blur(0px)",
-                              ],
-                            }}
-                            transition={{
-                              duration: 0.8,
-                              times: [0, 0.3, 0.6, 0.8, 1],
-                              ease: "easeOut",
-                            }}
-                          >
-                            {displaySymbols[index] === "X" ? (
-                              /* Show empty state initially */
-                              <span className="text-gray-500 text-2xl">?</span>
-                            ) : (
-                              /* Show final result with BOOM effect */
-                              <motion.div
-                                className="relative"
-                                initial={{
-                                  scale: 0,
-                                  rotate: -180,
-                                  filter: "blur(8px)",
-                                }}
-                                animate={{
-                                  scale: [0, 1.3, 0.9, 1.1, 1],
-                                  rotate: [-180, 0, 10, -5, 0],
-                                  filter: [
-                                    "blur(8px)",
-                                    "blur(4px)",
-                                    "blur(2px)",
-                                    "blur(0px)",
-                                    "blur(0px)",
-                                  ],
-                                }}
-                                transition={{
-                                  duration: 0.8,
-                                  times: [0, 0.3, 0.6, 0.8, 1],
-                                  ease: "easeOut",
-                                }}
-                              >
-                                {/* Glow effect */}
-                                <motion.div
-                                  className="absolute inset-0 bg-yellow-400 rounded-full opacity-0 blur-xl"
-                                  animate={{
-                                    opacity: [0, 0.8, 0],
-                                    scale: [0.5, 2, 0],
-                                  }}
-                                  transition={{
-                                    duration: 0.6,
-                                    ease: "easeOut",
-                                  }}
-                                />
-
-                                {/* Main image */}
-                                <Image
-                                  src={
-                                    SYMBOLS[displaySymbols[index] as Symbol]
-                                      ?.image
-                                  }
-                                  alt={
-                                    SYMBOLS[displaySymbols[index] as Symbol]
-                                      ?.name
-                                  }
-                                  width={80}
-                                  height={80}
-                                  className="object-contain relative z-10"
-                                />
-
-                                {/* Particle effects */}
-                                <motion.div
-                                  className="absolute inset-0 pointer-events-none"
-                                  initial={{ opacity: 0 }}
-                                  animate={{ opacity: [0, 1, 0] }}
-                                  transition={{ duration: 0.8 }}
-                                >
-                                  {/* Top particle */}
-                                  <motion.div
-                                    className="absolute top-0 left-1/2 w-2 h-2 bg-yellow-400 rounded-full"
-                                    animate={{
-                                      y: [0, -20, -40],
-                                      x: [0, -10, -20],
-                                      opacity: [1, 0.8, 0],
-                                    }}
-                                    transition={{ duration: 0.6, delay: 0.1 }}
-                                  />
-                                  {/* Bottom particle */}
-                                  <motion.div
-                                    className="absolute bottom-0 left-1/2 w-2 h-2 bg-yellow-400 rounded-full"
-                                    animate={{
-                                      y: [0, 20, 40],
-                                      x: [0, 10, 20],
-                                      opacity: [1, 0.8, 0],
-                                    }}
-                                    transition={{ duration: 0.6, delay: 0.2 }}
-                                  />
-                                  {/* Left particle */}
-                                  <motion.div
-                                    className="absolute left-0 top-1/2 w-2 h-2 bg-yellow-400 rounded-full"
-                                    animate={{
-                                      x: [0, -20, -40],
-                                      y: [0, -10, -20],
-                                      opacity: [1, 0.8, 0],
-                                    }}
-                                    transition={{ duration: 0.6, delay: 0.3 }}
-                                  />
-                                  {/* Right particle */}
-                                  <motion.div
-                                    className="absolute right-0 top-1/2 w-2 h-2 bg-yellow-400 rounded-full"
-                                    animate={{
-                                      x: [0, 20, 40],
-                                      y: [0, 10, 20],
-                                      opacity: [1, 0.8, 0],
-                                    }}
-                                    transition={{ duration: 0.6, delay: 0.4 }}
-                                  />
-                                </motion.div>
-                              </motion.div>
-                            )}
-                          </motion.div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                  <SlotReel
+                    key={index}
+                    isRolling={isReelRolling}
+                    displaySymbol={displaySymbols[index]}
+                  />
                 );
               })}
             </div>
           </div>
 
           {/* Game Controls */}
-          <div className="flex justify-center space-x-4 relative z-10">
-            <button
-              onClick={handleRoll}
-              disabled={isRolling || session.credits < 1}
-              className={`
-                px-6 py-3 rounded-xl font-bold text-lg transition-all duration-300 transform hover:scale-105
-                ${
-                  isRolling || session.credits < 1
-                    ? "bg-gray-600 text-gray-400 cursor-not-allowed"
-                    : "bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white shadow-xl"
-                }
-                border-2 ${
-                  isRolling || session.credits < 1
-                    ? "border-gray-500"
-                    : "border-green-400"
-                }
-              `}
-              style={{ fontFamily: "Orbitron, sans-serif" }}
-            >
-              {isRolling ? "SPINNING..." : "PULL (1 Credit)"}
-            </button>
-
-            <button
-              onClick={handleCashout}
-              disabled={isRolling}
-              className="px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white rounded-xl font-bold text-lg transition-all duration-300 transform hover:scale-105 shadow-xl border-2 border-red-400"
-              style={{ fontFamily: "Chakra Petch, sans-serif" }}
-            >
-              CASH OUT
-            </button>
-
-            <button
-              onClick={handleNewGame}
-              disabled={isRolling}
-              className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl font-bold text-lg transition-all duration-300 transform hover:scale-105 shadow-xl border-2 border-blue-400"
-              style={{ fontFamily: "Orbitron, sans-serif" }}
-            >
-              NEW GAME
-            </button>
-          </div>
+          <GameControls
+            session={session}
+            isRolling={isRolling}
+            onRoll={handleRoll}
+            onCashout={handleCashout}
+            onNewGame={handleNewGame}
+          />
         </div>
 
         {/* Game Info */}
-        <div className="bg-gray-800 rounded-2xl p-6 shadow-2xl">
-          <h2
-            className="text-2xl font-bold text-yellow-400 mb-4"
-            style={{ fontFamily: "Orbitron, sans-serif" }}
-          >
-            How to Win
-          </h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-            {Object.values(SYMBOLS).map((symbol) => (
-              <div key={symbol.symbol} className="bg-gray-700 rounded-lg p-4">
-                <div className="flex justify-center mb-2">
-                  <Image
-                    src={symbol.image}
-                    alt={symbol.name}
-                    width={64}
-                    height={64}
-                    className="object-contain"
-                  />
-                </div>
-                <div
-                  className="text-sm text-gray-300"
-                  style={{ fontFamily: "Chakra Petch, sans-serif" }}
-                >
-                  {symbol.name}
-                </div>
-                <div
-                  className="text-lg font-semibold text-yellow-400"
-                  style={{ fontFamily: "Press Start 2P, cursive" }}
-                >
-                  {symbol.reward} Credits
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <GameInfo />
 
         {/* Last Result */}
         {currentResult && (
