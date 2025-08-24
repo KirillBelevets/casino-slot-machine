@@ -21,8 +21,9 @@ const pressStart2P = Press_Start_2P({
 });
 
 export const metadata: Metadata = {
-  title: "Casino Slot Machine",
-  description: "A full-stack casino slot machine game",
+  title: "CASINO SLOT MACHINE",
+  description:
+    "A full-stack casino slot machine game with the house that always wins!",
 };
 
 export default function RootLayout({

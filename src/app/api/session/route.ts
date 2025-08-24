@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GameSession } from "@/types/game";
 import { prisma } from "@/lib/prisma";
+import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   try {
@@ -36,14 +37,23 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    console.log("New user created in database:", {
-      userId: newUser.id,
-      totalCredits: newUser.totalCredits,
-    });
-    console.log("New session created in database:", {
-      sessionId: newSession.id,
-      credits: newSession.credits,
-    });
+    logger.info(
+      "New user created",
+      {
+        userId: newUser.id,
+        totalCredits: newUser.totalCredits,
+      },
+      request
+    );
+    logger.info(
+      "New session created",
+      {
+        sessionId: newSession.id,
+        userId: newUser.id,
+        credits: newSession.credits,
+      },
+      request
+    );
 
     // Return session data in the expected format
     const sessionData: GameSession = {
@@ -59,7 +69,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(sessionData);
   } catch (error) {
-    console.error("Error creating session:", error);
+    logger.error("Failed to create session", error as Error, {}, request);
     return NextResponse.json(
       { error: "Failed to create session" },
       { status: 500 }

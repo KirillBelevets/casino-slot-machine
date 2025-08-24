@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { RollResult, Symbol, SYMBOLS } from "@/types/game";
 import { prisma } from "@/lib/prisma";
+import { logger } from "@/lib/logger";
 
 function generateRandomSymbols(): [Symbol, Symbol, Symbol] {
   const symbols: Symbol[] = ["C", "L", "O", "W"];
@@ -23,10 +24,7 @@ function checkWin(symbols: [Symbol, Symbol, Symbol]): {
 }
 
 function shouldCheat(credits: number): boolean {
-  console.log(`🤔 Cheating decision for ${credits} credits:`);
-
   if (credits < 40) {
-    console.log(`  ❌ Below threshold (40) - No cheating allowed`);
     return false;
   }
 
@@ -34,34 +32,22 @@ function shouldCheat(credits: number): boolean {
     const chance = 0.3;
     const roll = Math.random();
     const willCheat = roll < chance;
-    console.log(`  🎯 40-60 credits range - ${chance * 100}% chance to cheat`);
-    console.log(
-      `  🎲 Random roll: ${roll.toFixed(3)} ${
-        willCheat ? "✅ CHEAT!" : "❌ No cheat"
-      }`
-    );
     return willCheat;
   }
 
   const chance = 0.6;
   const roll = Math.random();
   const willCheat = roll < chance;
-  console.log(`  🎯 Above 60 credits - ${chance * 100}% chance to cheat`);
-  console.log(
-    `  🎲 Random roll: ${roll.toFixed(3)} ${
-      willCheat ? "✅ CHEAT!" : "❌ No cheat"
-    }`
-  );
   return willCheat;
 }
 
 export async function POST(request: NextRequest) {
   try {
     const { sessionId } = await request.json();
-    console.log("Roll request for session:", sessionId);
+    logger.info("Roll request received", { sessionId }, request);
 
     if (!sessionId) {
-      console.log("No session ID provided");
+      logger.warn("Roll request missing session ID", {}, request);
       return NextResponse.json(
         { error: "Session ID is required" },
         { status: 400 }
@@ -73,10 +59,8 @@ export async function POST(request: NextRequest) {
       include: { user: true },
     });
 
-    console.log("Found session:", session);
-
     if (!session || !session.isActive) {
-      console.log("Invalid or inactive session:", sessionId);
+      logger.warn("Invalid or inactive session", { sessionId }, request);
       return NextResponse.json(
         { error: "Invalid or inactive session" },
         { status: 400 }
@@ -84,11 +68,13 @@ export async function POST(request: NextRequest) {
     }
 
     if (session.credits < 1) {
-      console.log(
-        "Insufficient credits for session:",
-        sessionId,
-        "Credits:",
-        session.credits
+      logger.warn(
+        "Insufficient credits for roll",
+        {
+          sessionId,
+          credits: session.credits,
+        },
+        request
       );
       return NextResponse.json(
         { error: "Insufficient credits" },
@@ -105,86 +91,107 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    console.log("Deducted credit. New balance:", updatedSession.credits);
-    console.log("Session stats - Total rolls:", updatedSession.totalRolls);
+    logger.sessionUpdate(
+      sessionId,
+      session.userId,
+      "ROLL_DEDUCT",
+      updatedSession.credits,
+      request
+    );
+    logger.debug(
+      "Session stats updated",
+      {
+        totalRolls: updatedSession.totalRolls,
+        credits: updatedSession.credits,
+      },
+      request
+    );
 
     // Generate initial result
     let symbols = generateRandomSymbols();
     let result = checkWin(symbols);
 
-    // TEMPORARY: Force a win every 5th roll for testing cheating mechanism
-    const rollCount = updatedSession.totalRolls;
-    if (rollCount % 5 === 0) {
-      console.log("🧪 TEST MODE: Forcing a win on roll", rollCount);
-      symbols = ["W", "W", "W"] as [Symbol, Symbol, Symbol]; // Force watermelon win (40 credits)
-      result = checkWin(symbols);
-      console.log("🧪 Forced win result:", {
+    logger.gameAction(
+      "ROLL_RESULT",
+      sessionId,
+      session.userId,
+      {
         symbols,
         isWin: result.isWin,
         reward: result.reward,
-      });
-    }
-
-    console.log("Initial roll result:", {
-      symbols,
-      isWin: result.isWin,
-      reward: result.reward,
-    });
+      },
+      request
+    );
 
     // Apply cheating logic if player has high credits
     if (result.isWin && shouldCheat(updatedSession.credits)) {
-      console.log("🎰 CHEATING ACTIVATED! 🎰");
-      console.log(
-        `Player has ${updatedSession.credits} credits - above cheating threshold`
+      const probability = updatedSession.credits <= 60 ? 0.3 : 0.6;
+      logger.cheatingDecision(
+        updatedSession.credits,
+        true,
+        probability,
+        request
       );
-      console.log(
-        `Cheating probability: ${updatedSession.credits <= 60 ? "30%" : "60%"}`
+
+      logger.info(
+        "Cheating activated - performing re-roll",
+        {
+          sessionId,
+          originalResult: {
+            symbols,
+            isWin: result.isWin,
+            reward: result.reward,
+          },
+          cheatingProbability: `${probability * 100}%`,
+        },
+        request
       );
-      console.log("Original winning result:", {
-        symbols,
-        isWin: result.isWin,
-        reward: result.reward,
-      });
 
       // Re-roll ONCE (as per assignment requirements)
-      console.log("🔄 Performing single re-roll as per assignment...");
-
       symbols = generateRandomSymbols();
       result = checkWin(symbols);
 
-      console.log(`Re-roll result:`, {
-        symbols,
-        isWin: result.isWin,
-        reward: result.reward,
-      });
-
-      if (result.isWin) {
-        console.log("❌ Cheating failed - player still wins after re-roll");
-      } else {
-        console.log("✅ Cheating succeeded - player lost after re-roll");
-      }
-
-      console.log("Final result after cheating:", {
-        symbols,
-        isWin: result.isWin,
-        reward: result.reward,
-      });
+      logger.info(
+        "Re-roll result after cheating",
+        {
+          sessionId,
+          newResult: { symbols, isWin: result.isWin, reward: result.reward },
+          cheatingSuccess: !result.isWin,
+        },
+        request
+      );
     } else if (result.isWin) {
-      console.log("🎉 Player won fairly - no cheating applied");
-      console.log(
-        `Credits: ${updatedSession.credits} (below cheating threshold of 40)`
+      logger.info(
+        "Player won fairly - no cheating applied",
+        {
+          sessionId,
+          credits: updatedSession.credits,
+          cheatingThreshold: 40,
+        },
+        request
       );
     } else {
-      console.log("😔 Player lost - no cheating needed");
+      logger.debug("Player lost - no cheating needed", { sessionId }, request);
     }
 
     // Update session based on result
     if (result.isWin) {
+      // Update session with win
       await prisma.session.update({
         where: { id: sessionId },
         data: {
           credits: { increment: result.reward },
           totalWins: { increment: 1 },
+        },
+      });
+
+      // Update user account with win reward
+      await prisma.user.update({
+        where: { id: session.userId },
+        data: {
+          totalCredits: { increment: result.reward },
+          totalWinnings: { increment: result.reward },
+          lastActiveAt: new Date(),
         },
       });
 
@@ -199,13 +206,26 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      console.log(
-        "Player won! Added reward:",
-        result.reward,
-        "New balance:",
-        updatedSession.credits + result.reward
+      const newBalance = updatedSession.credits + result.reward;
+      logger.sessionUpdate(
+        sessionId,
+        session.userId,
+        "ROLL_WIN",
+        newBalance,
+        request
       );
-      console.log("Session stats - Total wins:", updatedSession.totalWins + 1);
+      logger.userUpdate(session.userId, "WIN_REWARD", result.reward, request);
+
+      logger.info(
+        "Player won roll",
+        {
+          sessionId,
+          reward: result.reward,
+          newBalance,
+          totalWins: updatedSession.totalWins + 1,
+        },
+        request
+      );
     } else {
       await prisma.session.update({
         where: { id: sessionId },
@@ -225,9 +245,13 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      console.log(
-        "Session stats - Total losses:",
-        updatedSession.totalLosses + 1
+      logger.info(
+        "Player lost roll",
+        {
+          sessionId,
+          totalLosses: updatedSession.totalLosses + 1,
+        },
+        request
       );
     }
 
@@ -245,7 +269,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(rollResult);
   } catch (error) {
-    console.error("Failed to roll:", error);
+    logger.error("Failed to process roll request", error as Error, {}, request);
     return NextResponse.json({ error: "Failed to roll" }, { status: 500 });
   }
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CashoutResponse } from "@/types/game";
 import { prisma } from "@/lib/prisma";
+import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   try {
@@ -36,6 +37,18 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    logger.info(
+      "Cashout processed successfully",
+      {
+        userId: updatedUser.id,
+        sessionId,
+        sessionCredits: session.credits,
+        userTotalCredits: updatedUser.totalCredits,
+        totalSessions: updatedUser.totalSessions,
+      },
+      request
+    );
+
     // Close the session and record final stats
     const closedSession = await prisma.session.update({
       where: { id: sessionId },
@@ -57,13 +70,6 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    console.log("Cashout processed in database:", {
-      userId: updatedUser.id,
-      sessionCredits: session.credits,
-      userTotalCredits: updatedUser.totalCredits,
-      totalSessions: updatedUser.totalSessions,
-    });
-
     const sessionDuration =
       closedSession.endedAt!.getTime() - closedSession.createdAt.getTime();
 
@@ -81,7 +87,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(response);
   } catch (error) {
-    console.error("Error processing cashout:", error);
+    logger.error("Failed to process cashout", error as Error, {}, request);
     return NextResponse.json(
       { error: "Failed to process cashout" },
       { status: 500 }

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
 import { useGameStore } from "@/store/gameStore";
 import { SYMBOLS, Symbol } from "@/types/game";
 import { GameSession, RollResult } from "@/types/game";
@@ -275,7 +276,7 @@ export const SlotMachine: React.FC = () => {
             className="bg-yellow-500 hover:bg-yellow-600 text-black font-bold py-4 px-8 rounded-full text-xl transition-all duration-300 transform hover:scale-105 shadow-2xl"
             style={{ fontFamily: "Press Start 2P, cursive" }}
           >
-            START GAME (10 Credits)
+            START GAME
           </button>
         </div>
       </div>
@@ -300,35 +301,6 @@ export const SlotMachine: React.FC = () => {
             Credits:{" "}
             <span className="text-yellow-400 font-bold">{session.credits}</span>
           </div>
-          {/* Debug info - remove in production */}
-          <div
-            className="text-sm text-gray-400 mt-2"
-            style={{ fontFamily: "Chakra Petch, sans-serif" }}
-          >
-            Session ID: {session.id}
-          </div>
-          {/* Test mode indicator */}
-          <div
-            className="text-sm text-green-400 mt-1 font-bold"
-            style={{ fontFamily: "Press Start 2P, cursive" }}
-          >
-            🧪 TEST MODE: Forced win every 5th roll
-          </div>
-          {/* Debug reel states - remove in production */}
-          <div className="text-sm text-blue-400 mt-1 font-mono">
-            Reel States: [
-            {`Reel1: ${reel1Rolling ? "ROLLING" : "STOPPED"} | Reel2: ${
-              reel2Rolling ? "ROLLING" : "STOPPED"
-            } | Reel3: ${reel3Rolling ? "ROLLING" : "STOPPED"}`}
-            ]
-          </div>
-          <div className="text-sm text-purple-400 mt-1 font-mono">
-            Display: [
-            {displaySymbols
-              .map((symbol, i) => (symbol === "X" ? "X" : symbol))
-              .join(" | ")}
-            ]
-          </div>
         </div>
 
         {/* Slot Machine */}
@@ -339,7 +311,12 @@ export const SlotMachine: React.FC = () => {
           {/* Machine header */}
           <div className="text-center mb-6 relative z-10">
             <div className="bg-gradient-to-r from-red-600 to-red-800 text-white py-3 px-6 rounded-full inline-block shadow-lg">
-              <h2 className="text-2xl font-bold">🎰 SLOT MACHINE 🎰</h2>
+              <h2
+                className="text-2xl font-bold"
+                style={{ fontFamily: "Orbitron, sans-serif" }}
+              >
+                SLOT MACHINE
+              </h2>
             </div>
           </div>
 
@@ -374,14 +351,16 @@ export const SlotMachine: React.FC = () => {
                         className="flex flex-col items-center justify-center overflow-hidden relative"
                         style={{ height: "7rem" }}
                       >
-                        {/* Show rolling GIF or final result */}
+                        {/* Show rolling GIF during final result */}
                         {isReelRolling ? (
                           /* Show rolling GIF during roll */
                           <div className="w-28 h-28 flex items-center justify-center">
-                            <img
+                            <Image
                               src="/images/slot-reel-rolling.gif"
                               alt="Rolling"
-                              className="w-28 h-28 object-cover"
+                              width={112}
+                              height={112}
+                              className="object-cover"
                             />
                           </div>
                         ) : (
@@ -414,11 +393,7 @@ export const SlotMachine: React.FC = () => {
                           >
                             {displaySymbols[index] === "X" ? (
                               /* Show empty state initially */
-                              <div className="w-20 h-20 bg-gray-700 rounded-lg border-2 border-gray-600 flex items-center justify-center">
-                                <span className="text-gray-500 text-2xl">
-                                  ?
-                                </span>
-                              </div>
+                              <span className="text-gray-500 text-2xl">?</span>
                             ) : (
                               /* Show final result with BOOM effect */
                               <motion.div
@@ -459,7 +434,7 @@ export const SlotMachine: React.FC = () => {
                                 />
 
                                 {/* Main image */}
-                                <img
+                                <Image
                                   src={
                                     SYMBOLS[displaySymbols[index] as Symbol]
                                       ?.image
@@ -468,7 +443,9 @@ export const SlotMachine: React.FC = () => {
                                     SYMBOLS[displaySymbols[index] as Symbol]
                                       ?.name
                                   }
-                                  className="w-20 h-20 object-contain relative z-10"
+                                  width={80}
+                                  height={80}
+                                  className="object-contain relative z-10"
                                 />
 
                                 {/* Particle effects */}
@@ -525,16 +502,6 @@ export const SlotMachine: React.FC = () => {
                         )}
                       </div>
                     </div>
-
-                    {/* Reel number indicator */}
-                    <div className="text-center mt-2">
-                      <span
-                        className="text-yellow-400 font-bold text-sm"
-                        style={{ fontFamily: "Press Start 2P, cursive" }}
-                      >
-                        REEL {index + 1}
-                      </span>
-                    </div>
                   </div>
                 );
               })}
@@ -559,7 +526,7 @@ export const SlotMachine: React.FC = () => {
                     : "border-green-400"
                 }
               `}
-              style={{ fontFamily: "Press Start 2P, cursive" }}
+              style={{ fontFamily: "Orbitron, sans-serif" }}
             >
               {isRolling ? "SPINNING..." : "PULL (1 Credit)"}
             </button>
@@ -568,7 +535,7 @@ export const SlotMachine: React.FC = () => {
               onClick={handleCashout}
               disabled={isRolling}
               className="px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white rounded-xl font-bold text-lg transition-all duration-300 transform hover:scale-105 shadow-xl border-2 border-red-400"
-              style={{ fontFamily: "Press Start 2P, cursive" }}
+              style={{ fontFamily: "Chakra Petch, sans-serif" }}
             >
               CASH OUT
             </button>
@@ -577,27 +544,10 @@ export const SlotMachine: React.FC = () => {
               onClick={handleNewGame}
               disabled={isRolling}
               className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl font-bold text-lg transition-all duration-300 transform hover:scale-105 shadow-xl border-2 border-blue-400"
-              style={{ fontFamily: "Press Start 2P, cursive" }}
+              style={{ fontFamily: "Orbitron, sans-serif" }}
             >
               NEW GAME
             </button>
-          </div>
-
-          {/* Spinning Status - Fixed position to prevent layout shift */}
-          <div className="mt-6 text-center">
-            <div className="h-8 flex items-center justify-center">
-              {isRolling && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  className="text-xl font-bold text-yellow-400 bg-gray-800 px-4 py-2 rounded-full shadow-lg"
-                  style={{ fontFamily: "Press Start 2P, cursive" }}
-                >
-                  SPINNING...
-                </motion.div>
-              )}
-            </div>
           </div>
         </div>
 
@@ -607,16 +557,18 @@ export const SlotMachine: React.FC = () => {
             className="text-2xl font-bold text-yellow-400 mb-4"
             style={{ fontFamily: "Orbitron, sans-serif" }}
           >
-            🎯 How to Win
+            How to Win
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
             {Object.values(SYMBOLS).map((symbol) => (
               <div key={symbol.symbol} className="bg-gray-700 rounded-lg p-4">
                 <div className="flex justify-center mb-2">
-                  <img
+                  <Image
                     src={symbol.image}
                     alt={symbol.name}
-                    className="w-16 h-16 object-contain"
+                    width={64}
+                    height={64}
+                    className="object-contain"
                   />
                 </div>
                 <div
