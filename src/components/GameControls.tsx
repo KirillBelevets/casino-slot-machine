@@ -50,7 +50,15 @@ export const GameControls: React.FC<GameControlsProps> = ({
       <button
         onClick={onNewGame}
         disabled={isRolling}
-        className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl font-bold text-lg transition-all duration-300 transform hover:scale-105 shadow-xl border-2 border-blue-400"
+        className={`
+          px-6 py-3 rounded-xl font-bold text-lg transition-all duration-300 transform hover:scale-105
+          ${
+            isRolling
+              ? "bg-gray-600 text-gray-400 cursor-not-allowed"
+              : "bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-xl"
+          }
+          border-2 ${isRolling ? "border-gray-500" : "border-blue-400"}
+        `}
         style={{ fontFamily: "Orbitron, sans-serif" }}
       >
         NEW GAME
