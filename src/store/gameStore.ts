@@ -11,6 +11,7 @@ interface GameState {
   setSession: (session: GameSession) => void;
   startRoll: () => void;
   finishRoll: (result: RollResult) => void;
+  setRollingComplete: () => void;
   cashout: () => void;
   resetGame: () => void;
 }
@@ -37,6 +38,8 @@ export const useGameStore = create<GameState>((set, get) => ({
           }
         : null,
     })),
+
+  setRollingComplete: () => set({ isRolling: false }),
 
   cashout: () =>
     set((state) => ({

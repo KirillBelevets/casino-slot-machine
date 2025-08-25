@@ -7,6 +7,7 @@ import { GameSession, RollResult } from "@/types/game";
 import { SlotReel } from "./SlotReel";
 import { GameControls } from "./GameControls";
 import { GameInfo } from "./GameInfo";
+import { logger } from "@/lib/logger";
 
 export const SlotMachine: React.FC = () => {
   const {
@@ -16,6 +17,7 @@ export const SlotMachine: React.FC = () => {
     setSession,
     startRoll,
     finishRoll,
+    setRollingComplete,
     cashout,
     resetGame,
   } = useGameStore();
@@ -35,16 +37,27 @@ export const SlotMachine: React.FC = () => {
 
       if (!response.ok) {
         const errorData = await response.json();
-        console.error("Session creation failed:", errorData);
+        logger.error(
+          "Session creation failed",
+          new Error(errorData.error || "Unknown error")
+        );
         alert(`Failed to start game: ${errorData.error || "Unknown error"}`);
         return;
       }
 
       const newSession: GameSession = await response.json();
-      console.log("New session created:", newSession);
+      logger.info("New session created", {
+        sessionId: newSession.id,
+        credits: newSession.credits,
+        userId: newSession.userId,
+        isActive: newSession.isActive,
+      });
       setSession(newSession);
     } catch (error) {
-      console.error("Failed to start game:", error);
+      logger.error(
+        "Failed to start game",
+        error instanceof Error ? error : new Error(String(error))
+      );
       alert("Failed to start game. Please try again.");
     }
   };
@@ -68,16 +81,19 @@ export const SlotMachine: React.FC = () => {
 
       if (!response.ok) {
         const errorData = await response.json();
-        console.error("Roll failed:", errorData);
+        logger.error(
+          "Roll failed",
+          new Error(errorData.error || "Unknown error")
+        );
         alert(`Roll failed: ${errorData.error || "Unknown error"}`);
         setReel1Rolling(false);
         setReel2Rolling(false);
         setReel3Rolling(false);
+        setRollingComplete();
         return;
       }
 
       const result: RollResult = await response.json();
-      console.log("Roll result:", result);
 
       // Validate the result structure
       if (
@@ -86,75 +102,89 @@ export const SlotMachine: React.FC = () => {
         !Array.isArray(result.symbols) ||
         result.symbols.length !== 3
       ) {
-        console.error("Invalid roll result:", result);
+        logger.error(
+          "Invalid roll result",
+          new Error(`Invalid result structure: ${JSON.stringify(result)}`)
+        );
         alert("Invalid roll result received from server");
         setReel1Rolling(false);
         setReel2Rolling(false);
         setReel3Rolling(false);
+        setRollingComplete();
         return;
       }
 
       // Strict timing as per assignment: 1s, 2s, 3s
-      console.log("Setting up timers for staggered reel stopping...");
+      logger.debug("Setting up timers for staggered reel stopping", {
+        sessionId: session.id,
+        symbols: result.symbols,
+        isWin: result.isWin,
+        reward: result.reward,
+      });
 
       // First reel stops at 1 second
       const timer1 = setTimeout(() => {
-        console.log("1s: First reel stops scrolling");
+        logger.debug("First reel stops scrolling", {
+          symbol: result.symbols[0],
+        });
         setReel1Rolling(false); // Only stop first reel
         // Small delay before showing result to prevent glitch
         setTimeout(() => {
-          console.log(
-            "1s + 100ms: First reel shows result:",
-            result.symbols[0]
-          );
+          logger.debug("First reel shows result", {
+            symbol: result.symbols[0],
+          });
           setDisplaySymbols([result.symbols[0], "X", "X"]);
         }, 100);
       }, 1000);
 
       // Second reel stops at 2 seconds
       const timer2 = setTimeout(() => {
-        console.log("2s: Second reel stops scrolling");
+        logger.debug("Second reel stops scrolling", {
+          symbol: result.symbols[1],
+        });
         setReel2Rolling(false); // Only stop second reel
         // Small delay before showing result to prevent glitch
         setTimeout(() => {
-          console.log(
-            "2s + 100ms: Second reel shows result:",
-            result.symbols[1]
-          );
+          logger.debug("Second reel shows result", {
+            symbol: result.symbols[1],
+          });
           setDisplaySymbols([result.symbols[0], result.symbols[1], "X"]);
         }, 100);
       }, 2000);
 
       // Third reel stops at 3 seconds
       const timer3 = setTimeout(() => {
-        console.log("3s: Third reel stops scrolling");
+        logger.debug("Third reel stops scrolling", {
+          symbol: result.symbols[2],
+        });
         setReel3Rolling(false); // Only stop third reel
         // Small delay before showing result to prevent glitch
         setTimeout(() => {
-          console.log(
-            "3s + 100ms: Third reel shows result:",
-            result.symbols[2]
-          );
+          logger.debug("Third reel shows result", {
+            symbol: result.symbols[2],
+          });
           setDisplaySymbols([
             result.symbols[0],
             result.symbols[1],
             result.symbols[2],
           ]);
           finishRoll(result);
+
+          setRollingComplete();
         }, 100);
       }, 3000);
 
-      console.log("Timers set up successfully. Timer IDs:", {
-        timer1,
-        timer2,
-        timer3,
-      });
+      logger.debug("Timers set up successfully", { timer1, timer2, timer3 });
     } catch (error) {
-      console.error("Failed to roll:", error);
+      logger.error(
+        "Failed to roll",
+        error instanceof Error ? error : new Error(String(error))
+      );
       alert("Failed to roll. Please try again.");
       setReel1Rolling(false);
       setReel2Rolling(false);
       setReel3Rolling(false);
+      setRollingComplete();
     }
   };
 
@@ -188,7 +218,10 @@ export const SlotMachine: React.FC = () => {
 
       alert(message);
     } catch (error) {
-      console.error("Failed to cashout:", error);
+      logger.error(
+        "Failed to cashout",
+        error instanceof Error ? error : new Error(String(error))
+      );
     }
   };
 
